@@ -1,0 +1,2357 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IOS PERFORMANCE SUITE</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@300;400;600;700;800&family=Orbitron:wght@500;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#020611;
+      --bg2:#071428;
+      --bg3:#0d2246;
+      --card:#081427;
+      --card2:#0b1830;
+      --card3:#102345;
+
+      --blue:#41b7ff;
+      --blue2:#86d9ff;
+      --blue3:#2f74ff;
+      --blue4:#e5f8ff;
+      --white:#f5fbff;
+      --muted:#a9c9dd;
+
+      --line:rgba(100,183,255,.14);
+      --line-strong:rgba(100,183,255,.34);
+
+      --shadow:0 18px 44px rgba(0,0,0,.42),0 0 30px rgba(65,183,255,.09);
+      --shadow-strong:0 24px 60px rgba(0,0,0,.52),0 0 34px rgba(65,183,255,.14);
+
+      --radius-xl:30px;
+      --radius-lg:22px;
+      --radius-md:18px;
+      --ease:cubic-bezier(.2,.9,.2,1);
+
+      --motion:1;
+      --glow:1;
+    }
+
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+      -webkit-tap-highlight-color:transparent;
+    }
+
+    html,body{
+      min-height:100%;
+      overflow-x:hidden;
+      background:
+        radial-gradient(circle at top, #17396f 0%, #09152a 30%, #040a16 66%, #01040a 100%);
+      color:var(--white);
+      font-family:'Oxanium',sans-serif;
+      scroll-behavior:smooth;
+    }
+
+    body{
+      position:relative;
+      overflow-y:auto;
+    }
+
+    body::-webkit-scrollbar{width:8px}
+    body::-webkit-scrollbar-track{background:#081221}
+    body::-webkit-scrollbar-thumb{
+      background:linear-gradient(180deg,var(--blue),var(--blue2));
+      border-radius:999px;
+    }
+
+    body.low-motion{
+      --motion:.001;
+      --glow:.45;
+    }
+
+    body.reduced-glow{
+      --glow:.45;
+    }
+
+    body.compact-ui .module,
+    body.compact-ui .sidebar-card,
+    body.compact-ui .hero-shell{
+      transform:scale(.99);
+      transform-origin:center top;
+    }
+
+    body::before,
+    body::after{
+      content:"";
+      position:fixed;
+      border-radius:50%;
+      pointer-events:none;
+      z-index:0;
+      filter:blur(60px);
+      opacity:calc(.34 * var(--glow));
+    }
+
+    body::before{
+      width:320px;
+      height:320px;
+      top:-120px;
+      left:-120px;
+      background:radial-gradient(circle, rgba(65,183,255,.25), transparent 70%);
+      animation:floatA calc(12s * var(--motion)) ease-in-out infinite alternate;
+    }
+
+    body::after{
+      width:360px;
+      height:360px;
+      right:-130px;
+      bottom:0;
+      background:radial-gradient(circle, rgba(134,217,255,.18), transparent 70%);
+      animation:floatB calc(14s * var(--motion)) ease-in-out infinite alternate;
+    }
+
+    .grid{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:0;
+      opacity:calc(.13 * var(--glow));
+      background:
+        linear-gradient(rgba(134,217,255,.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(134,217,255,.06) 1px, transparent 1px);
+      background-size:24px 24px;
+      mask-image:radial-gradient(circle at center, black 44%, transparent 100%);
+      animation:gridMove calc(18s * var(--motion)) linear infinite;
+    }
+
+    .traces{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:0;
+      overflow:hidden;
+      opacity:.24;
+    }
+
+    .traces span{
+      position:absolute;
+      color:rgba(134,217,255,.18);
+      font-family:'Orbitron',sans-serif;
+      font-size:10px;
+      letter-spacing:2px;
+      animation:traceDrift calc(18s * var(--motion)) linear infinite;
+      user-select:none;
+    }
+
+    .traces span:nth-child(1){left:7%;top:12%;animation-duration:16s}
+    .traces span:nth-child(2){left:18%;top:78%;animation-duration:20s}
+    .traces span:nth-child(3){left:68%;top:10%;animation-duration:15s}
+    .traces span:nth-child(4){left:86%;top:64%;animation-duration:19s}
+    .traces span:nth-child(5){left:45%;top:8%;animation-duration:17s}
+    .traces span:nth-child(6){left:14%;top:46%;animation-duration:21s}
+    .traces span:nth-child(7){left:62%;top:82%;animation-duration:18s}
+    .traces span:nth-child(8){left:88%;top:32%;animation-duration:20s}
+
+    @keyframes traceDrift{
+      from{transform:translateY(0)}
+      to{transform:translateY(34px)}
+    }
+
+    @keyframes gridMove{
+      from{transform:translateY(0)}
+      to{transform:translateY(24px)}
+    }
+
+    @keyframes floatA{
+      from{transform:translate3d(0,0,0) scale(1)}
+      to{transform:translate3d(22px,14px,0) scale(1.08)}
+    }
+
+    @keyframes floatB{
+      from{transform:translate3d(0,0,0) scale(1)}
+      to{transform:translate3d(-18px,-20px,0) scale(1.06)}
+    }
+
+    .app{
+      width:100%;
+      max-width:1220px;
+      margin:0 auto;
+      padding:16px 14px 30px;
+      position:relative;
+      z-index:1;
+    }
+
+    .hidden{display:none !important}
+
+    .glass{
+      position:relative;
+      overflow:hidden;
+      border:1px solid var(--line);
+      background:linear-gradient(180deg, rgba(11,23,45,.92), rgba(6,12,24,.96));
+      border-radius:var(--radius-xl);
+      box-shadow:var(--shadow);
+      backdrop-filter:blur(14px);
+      -webkit-backdrop-filter:blur(14px);
+    }
+
+    .glass::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      background:
+        radial-gradient(circle at top left, rgba(134,217,255,.08), transparent 34%),
+        linear-gradient(120deg, transparent 0%, rgba(255,255,255,.03) 18%, transparent 42%);
+    }
+
+    .glass::after{
+      content:"";
+      position:absolute;
+      top:-14%;
+      left:-40%;
+      width:34%;
+      height:140%;
+      transform:rotate(12deg);
+      background:linear-gradient(120deg, transparent 0%, rgba(255,255,255,.05) 48%, transparent 100%);
+      opacity:.18;
+      pointer-events:none;
+      animation:glassSweep calc(9s * var(--motion)) ease-in-out infinite;
+    }
+
+    @keyframes glassSweep{
+      0%,72%,100%{left:-40%}
+      86%{left:120%}
+    }
+
+    .hero{
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    .hero-shell{
+      width:100%;
+      max-width:900px;
+      padding:28px;
+      display:grid;
+      grid-template-columns:1.1fr .9fr;
+      gap:20px;
+      animation:heroIn .8s var(--ease);
+    }
+
+    @keyframes heroIn{
+      from{opacity:0;transform:translateY(18px) scale(.985)}
+      to{opacity:1;transform:none}
+    }
+
+    .hero-left{
+      padding:8px 4px;
+    }
+
+    .hero-right{
+      display:grid;
+      gap:14px;
+    }
+
+    .ring{
+      width:138px;
+      height:138px;
+      margin-bottom:18px;
+      border-radius:50%;
+      position:relative;
+      display:grid;
+      place-items:center;
+      background:
+        radial-gradient(circle at center, rgba(65,183,255,.16), rgba(65,183,255,.03) 42%, transparent 70%);
+      border:1px solid rgba(134,217,255,.16);
+      box-shadow:0 0 32px rgba(65,183,255,.16), inset 0 0 24px rgba(255,255,255,.04);
+      animation:ringFloat calc(3.5s * var(--motion)) ease-in-out infinite;
+    }
+
+    .ring::before,
+    .ring::after{
+      content:"";
+      position:absolute;
+      border-radius:50%;
+      inset:10px;
+      border:1px solid rgba(134,217,255,.22);
+      animation:ringRotate calc(11s * var(--motion)) linear infinite;
+    }
+
+    .ring::after{
+      inset:24px;
+      border-style:dashed;
+      animation-direction:reverse;
+      animation-duration:calc(7s * var(--motion));
+      opacity:.8;
+    }
+
+    .ring span{
+      font-size:58px;
+      filter:drop-shadow(0 0 24px rgba(65,183,255,.32));
+      position:relative;
+      z-index:2;
+    }
+
+    @keyframes ringRotate{
+      from{transform:rotate(0)}
+      to{transform:rotate(360deg)}
+    }
+
+    @keyframes ringFloat{
+      0%,100%{transform:translateY(0)}
+      50%{transform:translateY(-6px)}
+    }
+
+    .hero-title{
+      font-family:'Orbitron',sans-serif;
+      font-size:38px;
+      font-weight:900;
+      line-height:1.08;
+      letter-spacing:1px;
+      text-transform:uppercase;
+      margin-bottom:10px;
+      text-shadow:0 0 14px rgba(65,183,255,.18);
+    }
+
+    .hero-kicker{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      padding:10px 14px;
+      border-radius:999px;
+      border:1px solid rgba(134,217,255,.14);
+      background:rgba(255,255,255,.03);
+      font-family:'Orbitron',sans-serif;
+      font-size:12px;
+      letter-spacing:1px;
+      margin-bottom:14px;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .hero-kicker::after{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:linear-gradient(120deg, transparent, rgba(255,255,255,.15), transparent);
+      transform:translateX(-130%);
+      animation:kickerSweep calc(4.8s * var(--motion)) ease-in-out infinite;
+    }
+
+    @keyframes kickerSweep{
+      0%,74%,100%{transform:translateX(-130%)}
+      86%{transform:translateX(130%)}
+    }
+
+    .hero-text{
+      color:var(--muted);
+      line-height:1.7;
+      font-size:15px;
+      max-width:560px;
+      margin-bottom:18px;
+    }
+
+    .btn{
+      appearance:none;
+      border:none;
+      outline:none;
+      cursor:pointer;
+      width:100%;
+      min-height:56px;
+      padding:14px 18px;
+      border-radius:999px;
+      font-family:'Orbitron',sans-serif;
+      font-size:14px;
+      font-weight:800;
+      letter-spacing:1px;
+      color:#051020;
+      background:linear-gradient(135deg,var(--blue),var(--blue3));
+      box-shadow:0 14px 34px rgba(65,183,255,.16), 0 0 16px rgba(65,183,255,.12);
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      position:relative;
+      overflow:hidden;
+      transition:transform .18s ease, box-shadow .35s ease, filter .35s ease;
+    }
+
+    .btn span{
+      position:relative;
+      z-index:2;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      width:100%;
+      line-height:1;
+      text-align:center;
+    }
+
+    .btn::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:linear-gradient(120deg, transparent 0%, rgba(255,255,255,.20) 28%, transparent 58%);
+      transform:translateX(-130%);
+      animation:btnShine calc(6.5s * var(--motion)) ease-in-out infinite;
+    }
+
+    @keyframes btnShine{
+      0%,72%,100%{transform:translateX(-130%)}
+      84%{transform:translateX(130%)}
+    }
+
+    .btn:hover{
+      transform:translateY(-1px);
+      box-shadow:0 18px 42px rgba(65,183,255,.18),0 0 20px rgba(65,183,255,.14);
+    }
+
+    .btn.secondary{
+      color:var(--white);
+      background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border:1px solid rgba(255,255,255,.07);
+      box-shadow:none;
+    }
+
+    .btn.secondary::before{display:none}
+
+    .scan-card,
+    .signal-card{
+      padding:16px;
+    }
+
+    .small-title{
+      font-family:'Orbitron',sans-serif;
+      font-size:13px;
+      letter-spacing:1px;
+      color:var(--blue2);
+      margin-bottom:10px;
+    }
+
+    .boot-lines{
+      display:grid;
+      gap:10px;
+    }
+
+    .boot-line{
+      display:grid;
+      grid-template-columns:minmax(0,1fr) 42%;
+      gap:12px;
+      align-items:center;
+      min-height:28px;
+    }
+
+    .boot-text{
+      font-size:13px;
+      color:var(--muted);
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+
+    .mini-bar{
+      width:100%;
+      height:8px;
+      border-radius:999px;
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,.04);
+      background:#10203d;
+    }
+
+    .mini-bar span{
+      display:block;
+      width:0;
+      height:100%;
+      background:linear-gradient(90deg,var(--blue),var(--blue2));
+      transition:width .45s ease;
+      box-shadow:0 0 14px rgba(65,183,255,.22);
+    }
+
+    .signal-grid{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:10px;
+    }
+
+    .signal-box{
+      min-height:84px;
+      border-radius:18px;
+      padding:14px;
+      background:rgba(255,255,255,.03);
+      border:1px solid rgba(255,255,255,.05);
+    }
+
+    .signal-label{
+      font-size:12px;
+      color:#9dc9e9;
+      margin-bottom:6px;
+    }
+
+    .signal-value{
+      font-size:18px;
+      font-weight:800;
+    }
+
+    .entering-overlay{
+      position:fixed;
+      inset:0;
+      z-index:120;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:rgba(2,8,18,.90);
+      backdrop-filter:blur(12px);
+      -webkit-backdrop-filter:blur(12px);
+      opacity:0;
+      pointer-events:none;
+      transition:opacity .35s ease;
+      padding:18px;
+    }
+
+    .entering-overlay.show{
+      opacity:1;
+      pointer-events:auto;
+    }
+
+    .entering-card{
+      width:100%;
+      max-width:560px;
+      padding:26px 20px;
+      border-radius:28px;
+      border:1px solid var(--line);
+      background:linear-gradient(180deg, rgba(11,23,46,.96), rgba(5,10,22,.98));
+      box-shadow:var(--shadow-strong);
+      transform:translateY(10px) scale(.99);
+      transition:transform .35s ease;
+    }
+
+    .entering-overlay.show .entering-card{
+      transform:none;
+    }
+
+    .entering-title{
+      font-family:'Orbitron',sans-serif;
+      font-size:22px;
+      text-align:center;
+      margin-bottom:8px;
+    }
+
+    .entering-sub{
+      color:var(--muted);
+      text-align:center;
+      margin-bottom:14px;
+      font-size:14px;
+    }
+
+    .progress{
+      width:100%;
+      height:12px;
+      border-radius:999px;
+      overflow:hidden;
+      background:#10203d;
+      border:1px solid rgba(255,255,255,.05);
+      box-shadow:inset 0 0 12px rgba(0,0,0,.24);
+      margin-top:12px;
+    }
+
+    .progress span{
+      display:block;
+      width:0%;
+      height:100%;
+      background:linear-gradient(90deg,var(--blue),var(--blue2));
+      box-shadow:0 0 14px rgba(65,183,255,.22);
+      transition:width .42s ease;
+      position:relative;
+    }
+
+    .progress span::after{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:linear-gradient(90deg, transparent, rgba(255,255,255,.18), transparent);
+      animation:barShine calc(2.2s * var(--motion)) linear infinite;
+    }
+
+    @keyframes barShine{
+      from{transform:translateX(-100%)}
+      to{transform:translateX(100%)}
+    }
+
+    .entering-log{
+      min-height:40px;
+      text-align:center;
+      color:var(--muted);
+      font-size:14px;
+      margin-top:12px;
+    }
+
+    .dashboard{
+      opacity:0;
+      transform:translateY(18px) scale(.995);
+      transition:opacity .55s ease, transform .55s var(--ease);
+      will-change:transform, opacity;
+    }
+
+    .dashboard.show{
+      opacity:1;
+      transform:none;
+    }
+
+    .layout{
+      display:grid;
+      grid-template-columns:300px minmax(0,1fr);
+      gap:14px;
+      align-items:start;
+    }
+
+    .sidebar{
+      position:sticky;
+      top:14px;
+      display:grid;
+      gap:14px;
+    }
+
+    .sidebar-card{
+      padding:18px;
+    }
+
+    .side-brand{
+      font-family:'Orbitron',sans-serif;
+      font-size:22px;
+      font-weight:900;
+      letter-spacing:1px;
+      line-height:1.1;
+      margin-bottom:8px;
+    }
+
+    .side-sub{
+      font-size:13px;
+      color:var(--muted);
+      line-height:1.55;
+      margin-bottom:14px;
+    }
+
+    .side-pills{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+    }
+
+    .pill{
+      padding:8px 12px;
+      border-radius:999px;
+      border:1px solid rgba(134,217,255,.14);
+      background:rgba(255,255,255,.03);
+      color:var(--muted);
+      font-size:12px;
+    }
+
+    .nav{
+      display:grid;
+      gap:10px;
+    }
+
+    .nav-btn{
+      border:none;
+      cursor:pointer;
+      text-align:left;
+      padding:14px;
+      border-radius:20px;
+      background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.025));
+      border:1px solid rgba(255,255,255,.05);
+      color:var(--white);
+      box-shadow:var(--shadow);
+      position:relative;
+      overflow:hidden;
+      transition:transform .25s ease, border-color .32s ease, box-shadow .32s ease, filter .32s ease, background .32s ease;
+    }
+
+    .nav-btn::after{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:linear-gradient(120deg, transparent 0%, rgba(255,255,255,.06) 28%, transparent 60%);
+      transform:translateX(-130%);
+      transition:transform .9s ease;
+    }
+
+    .nav-btn:hover::after{
+      transform:translateX(130%);
+    }
+
+    .nav-btn:hover{
+      transform:translateY(-2px);
+      border-color:var(--line-strong);
+      box-shadow:var(--shadow-strong);
+    }
+
+    .nav-btn.active{
+      background:linear-gradient(180deg, rgba(65,183,255,.14), rgba(255,255,255,.03));
+      border-color:var(--line-strong);
+      box-shadow:var(--shadow-strong);
+      transform:translateY(-1px);
+    }
+
+    .nav-emoji{
+      font-size:20px;
+      margin-bottom:8px;
+      display:block;
+    }
+
+    .nav-title{
+      font-family:'Orbitron',sans-serif;
+      font-size:13px;
+      font-weight:900;
+      letter-spacing:.8px;
+      margin-bottom:4px;
+    }
+
+    .nav-desc{
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.42;
+    }
+
+    .main{
+      min-width:0;
+    }
+
+    .topline{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:14px;
+    }
+
+    .topline-title{
+      font-family:'Orbitron',sans-serif;
+      font-size:20px;
+      font-weight:900;
+      letter-spacing:1px;
+    }
+
+    .section-wrap{
+      position:relative;
+      min-height:560px;
+      overflow:hidden;
+      transition:height .28s ease;
+    }
+
+    .section{
+      position:absolute;
+      inset:0;
+      width:100%;
+      opacity:0;
+      visibility:hidden;
+      pointer-events:none;
+      transform:translateY(8px);
+      will-change:transform, opacity;
+    }
+
+    .section.is-active,
+    .section.is-animating{
+      visibility:visible;
+      display:block;
+    }
+
+    .section.is-active{
+      opacity:1;
+      pointer-events:auto;
+      transform:none;
+    }
+
+    .section.enter-right{animation:enterRight .34s ease forwards}
+    .section.enter-left{animation:enterLeft .34s ease forwards}
+    .section.leave-right{animation:leaveRight .24s ease forwards}
+    .section.leave-left{animation:leaveLeft .24s ease forwards}
+
+    @keyframes enterRight{
+      from{opacity:0;transform:translateX(12px)}
+      to{opacity:1;transform:none}
+    }
+
+    @keyframes enterLeft{
+      from{opacity:0;transform:translateX(-12px)}
+      to{opacity:1;transform:none}
+    }
+
+    @keyframes leaveRight{
+      from{opacity:1;transform:none}
+      to{opacity:0;transform:translateX(10px)}
+    }
+
+    @keyframes leaveLeft{
+      from{opacity:1;transform:none}
+      to{opacity:0;transform:translateX(-10px)}
+    }
+
+    .module{
+      padding:18px;
+    }
+
+    .module-head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:12px;
+    }
+
+    .module-title{
+      font-family:'Orbitron',sans-serif;
+      font-size:21px;
+      font-weight:900;
+      letter-spacing:1px;
+    }
+
+    .muted{
+      color:var(--muted);
+      font-size:14px;
+      line-height:1.6;
+    }
+
+    .stats-grid{
+      margin-top:16px;
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:10px;
+    }
+
+    .stat-card{
+      border-radius:18px;
+      padding:14px;
+      background:rgba(255,255,255,.03);
+      border:1px solid rgba(255,255,255,.05);
+      min-height:90px;
+      transition:transform .28s ease, border-color .28s ease, box-shadow .28s ease;
+    }
+
+    .stat-card:hover{
+      transform:translateY(-2px);
+      border-color:var(--line-strong);
+      box-shadow:0 14px 30px rgba(65,183,255,.06);
+    }
+
+    .stat-label{
+      color:#9dc9e9;
+      font-size:12px;
+      margin-bottom:6px;
+    }
+
+    .stat-value{
+      font-size:17px;
+      font-weight:800;
+      line-height:1.25;
+    }
+
+    .result-box{
+      margin-top:16px;
+      border-radius:20px;
+      border:1px solid var(--line);
+      background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.015));
+      padding:16px;
+      display:grid;
+      gap:10px;
+    }
+
+    .result-line{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:14px;
+      font-size:15px;
+      padding-bottom:8px;
+      border-bottom:1px dashed rgba(255,255,255,.08);
+    }
+
+    .result-line:last-child{
+      border-bottom:none;
+      padding-bottom:0;
+    }
+
+    .result-line b{font-weight:800}
+    .result-line span:last-child{
+      font-weight:800;
+      color:var(--blue4);
+    }
+
+    .status-badge{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      margin-top:12px;
+      padding:10px 12px;
+      border-radius:999px;
+      background:rgba(65,183,255,.10);
+      border:1px solid rgba(65,183,255,.22);
+      color:#e1f5ff;
+      font-size:13px;
+      font-weight:700;
+    }
+
+    .toggle-list{
+      display:grid;
+      gap:10px;
+      margin-top:14px;
+    }
+
+    .toggle-item{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:14px;
+      border-radius:18px;
+      padding:14px;
+      background:rgba(255,255,255,.03);
+      border:1px solid rgba(255,255,255,.06);
+      transition:transform .28s ease, border-color .28s ease, box-shadow .28s ease;
+    }
+
+    .toggle-item:hover{
+      transform:translateY(-1px);
+      border-color:var(--line-strong);
+      box-shadow:0 12px 24px rgba(65,183,255,.05);
+    }
+
+    .toggle-text{
+      display:grid;
+      gap:4px;
+      text-align:left;
+    }
+
+    .toggle-text strong{
+      font-size:14px;
+      font-weight:800;
+    }
+
+    .toggle-text span{
+      color:var(--muted);
+      font-size:12px;
+    }
+
+    .switch{
+      position:relative;
+      width:58px;
+      height:32px;
+      flex:0 0 auto;
+    }
+
+    .switch input{display:none}
+
+    .slider{
+      position:absolute;
+      inset:0;
+      border-radius:999px;
+      background:#152641;
+      border:1px solid rgba(255,255,255,.08);
+      transition:all .28s ease;
+    }
+
+    .slider::before{
+      content:"";
+      position:absolute;
+      width:24px;
+      height:24px;
+      left:3px;
+      top:3px;
+      border-radius:50%;
+      background:white;
+      box-shadow:0 5px 12px rgba(0,0,0,.26);
+      transition:all .28s ease;
+    }
+
+    .switch input:checked + .slider{
+      background:linear-gradient(135deg,var(--blue),var(--blue3));
+      box-shadow:0 0 14px rgba(65,183,255,.18);
+    }
+
+    .switch input:checked + .slider::before{
+      transform:translateX(26px);
+    }
+
+    .fps-grid,
+    .cards-3{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:10px;
+      margin-top:16px;
+    }
+
+    .fps-option,
+    .action-card,
+    .check-card{
+      border:none;
+      border-radius:18px;
+      padding:14px;
+      min-height:74px;
+      background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.03));
+      border:1px solid rgba(255,255,255,.06);
+      color:var(--white);
+      transition:transform .28s ease, border-color .28s ease, box-shadow .28s ease, background .28s ease;
+    }
+
+    .fps-option{
+      cursor:pointer;
+      font-family:'Orbitron',sans-serif;
+      font-size:14px;
+      font-weight:900;
+      letter-spacing:.7px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      min-height:58px;
+    }
+
+    .action-card{
+      cursor:pointer;
+      text-align:left;
+    }
+
+    .check-card{
+      text-align:left;
+      display:flex;
+      align-items:flex-start;
+      gap:10px;
+    }
+
+    .action-card:hover,
+    .check-card:hover,
+    .fps-option:hover{
+      transform:translateY(-2px);
+      border-color:var(--line-strong);
+      box-shadow:0 12px 24px rgba(65,183,255,.06);
+    }
+
+    .fps-option.active{
+      background:linear-gradient(180deg, rgba(65,183,255,.14), rgba(255,255,255,.03));
+      border-color:var(--line-strong);
+      box-shadow:0 0 18px rgba(65,183,255,.12);
+    }
+
+    .card-head{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      margin-bottom:8px;
+      font-weight:800;
+    }
+
+    .card-head .icon{
+      font-size:18px;
+    }
+
+    .card-desc{
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.42;
+    }
+
+    .check-card input{
+      margin-top:3px;
+      accent-color:var(--blue);
+      transform:scale(1.08);
+    }
+
+    .log{
+      margin-top:14px;
+      min-height:96px;
+      border-radius:18px;
+      padding:14px;
+      border:1px dashed rgba(255,255,255,.08);
+      background:rgba(0,0,0,.22);
+      display:grid;
+      gap:6px;
+      color:var(--muted);
+      font-size:14px;
+    }
+
+    .log strong{color:var(--white)}
+
+    .center-confirm{
+      position:fixed;
+      left:50%;
+      top:50%;
+      transform:translate(-50%,-50%) scale(.78);
+      opacity:0;
+      pointer-events:none;
+      z-index:150;
+      min-width:250px;
+      text-align:center;
+      padding:20px 22px;
+      border-radius:24px;
+      border:1px solid rgba(65,183,255,.22);
+      background:rgba(8,16,30,.92);
+      box-shadow:0 0 36px rgba(65,183,255,.14),0 20px 40px rgba(0,0,0,.35);
+      color:#e2f6ff;
+      backdrop-filter:blur(14px);
+      -webkit-backdrop-filter:blur(14px);
+      transition:all .32s ease;
+    }
+
+    .center-confirm.show{
+      opacity:.96;
+      transform:translate(-50%,-50%) scale(1);
+    }
+
+    .center-confirm .icon{
+      font-size:56px;
+      line-height:1;
+      margin-bottom:10px;
+      filter:drop-shadow(0 0 18px rgba(65,183,255,.24));
+    }
+
+    .center-confirm .text{
+      font-family:'Orbitron',sans-serif;
+      font-size:16px;
+      font-weight:900;
+      letter-spacing:.8px;
+    }
+
+    .toast{
+      position:fixed;
+      left:50%;
+      bottom:24px;
+      transform:translateX(-50%) translateY(14px);
+      opacity:0;
+      pointer-events:none;
+      z-index:140;
+      min-width:220px;
+      text-align:center;
+      padding:13px 16px;
+      border-radius:16px;
+      border:1px solid rgba(255,255,255,.08);
+      background:rgba(7,14,26,.94);
+      box-shadow:var(--shadow);
+      transition:all .32s ease;
+      color:#effaff;
+      font-size:14px;
+    }
+
+    .toast.show{
+      opacity:1;
+      transform:translateX(-50%) translateY(0);
+    }
+
+    @media (max-width:980px){
+      .hero-shell{
+        grid-template-columns:1fr;
+      }
+
+      .layout{
+        grid-template-columns:1fr;
+      }
+
+      .sidebar{
+        position:relative;
+        top:auto;
+      }
+
+      .nav{
+        grid-template-columns:repeat(2,1fr);
+      }
+    }
+
+    @media (max-width:760px){
+      .fps-grid,.cards-3,.nav,.stats-grid{
+        grid-template-columns:1fr;
+      }
+
+      .hero-title{
+        font-size:30px;
+      }
+
+      .boot-line{
+        grid-template-columns:minmax(0,1fr) 120px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="grid"></div>
+
+  <div class="traces">
+    <span>IOS</span>
+    <span>FPS</span>
+    <span>STABLE</span>
+    <span>BOOST</span>
+    <span>SYSTEM</span>
+    <span>THERMAL</span>
+    <span>FLUID</span>
+    <span>TOUCH</span>
+  </div>
+
+  <div class="app">
+    <section id="heroScreen" class="hero">
+      <div class="glass hero-shell">
+        <div class="hero-left">
+          <div class="ring"><span>📱</span></div>
+
+          <div class="hero-kicker">IOS PERFORMANCE SUITE</div>
+          <div class="hero-title">OTIMIZAÇÃO AVANÇADA<br>PARA IPHONE</div>
+          <p class="hero-text">
+            Estrutura focada em FPS, estabilidade, resposta, desempenho do sistema, fluidez no Free Fire e organização da sessão do iPhone.
+          </p>
+
+          <button class="btn" id="enterBtn"><span>ENTRAR NO SISTEMA</span></button>
+        </div>
+
+        <div class="hero-right">
+          <div class="glass scan-card">
+            <div class="small-title">BOOT SEQUENCIAL</div>
+            <div class="boot-lines">
+              <div class="boot-line">
+                <span class="boot-text" id="bootLine1">Preparando interface iPhone...</span>
+                <div class="mini-bar"><span id="bootBar1"></span></div>
+              </div>
+              <div class="boot-line">
+                <span class="boot-text" id="bootLine2">Carregando núcleo de performance...</span>
+                <div class="mini-bar"><span id="bootBar2"></span></div>
+              </div>
+              <div class="boot-line">
+                <span class="boot-text" id="bootLine3">Sincronizando estabilidade...</span>
+                <div class="mini-bar"><span id="bootBar3"></span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass signal-card">
+            <div class="small-title">LEITURA RÁPIDA</div>
+            <div class="signal-grid">
+              <div class="signal-box">
+                <div class="signal-label">Modo alvo</div>
+                <div class="signal-value">FPS + CORE</div>
+              </div>
+              <div class="signal-box">
+                <div class="signal-label">Perfil visual</div>
+                <div class="signal-value">BLUE TECH</div>
+              </div>
+              <div class="signal-box">
+                <div class="signal-label">Base de sessão</div>
+                <div class="signal-value">ESTÁVEL</div>
+              </div>
+              <div class="signal-box">
+                <div class="signal-label">Status</div>
+                <div class="signal-value" id="bootPercent">0%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="enterOverlay" class="entering-overlay">
+      <div class="glass entering-card">
+        <div class="entering-title">INICIANDO NÚCLEO IOS</div>
+        <div class="entering-sub">Carregando os módulos de FPS, estabilidade e sistema.</div>
+        <div class="progress"><span id="enterProgress"></span></div>
+        <div class="entering-log" id="enterLog">Preparando abertura...</div>
+      </div>
+    </div>
+
+    <section id="dashboardScreen" class="hidden">
+      <div id="dashboard" class="dashboard">
+        <div class="layout">
+          <aside class="sidebar">
+            <div class="glass sidebar-card">
+              <div class="side-brand">IOS<br>PERFORMANCE</div>
+              <div class="side-sub">
+                Estrutura criada para chamar atenção em FPS, estabilidade do sistema, resposta, sessão em segundo plano e Free Fire.
+              </div>
+              <div class="side-pills">
+                <div class="pill">FPS</div>
+                <div class="pill">SYSTEM</div>
+                <div class="pill">FREE FIRE</div>
+                <div class="pill">STABLE</div>
+              </div>
+            </div>
+
+            <div class="nav">
+              <button class="nav-btn active" data-section="overview">
+                <span class="nav-emoji">📊</span>
+                <div class="nav-title">VISÃO GERAL</div>
+                <div class="nav-desc">Scanner, status e leitura do aparelho.</div>
+              </button>
+
+              <button class="nav-btn" data-section="fps">
+                <span class="nav-emoji">🚀</span>
+                <div class="nav-title">FPS ENGINE</div>
+                <div class="nav-desc">FPS, fluidez e estabilidade no Free Fire.</div>
+              </button>
+
+              <button class="nav-btn" data-section="system">
+                <span class="nav-emoji">⚙️</span>
+                <div class="nav-title">SYSTEM CORE</div>
+                <div class="nav-desc">Desempenho do iPhone e redução de travadas.</div>
+              </button>
+
+              <button class="nav-btn" data-section="touch">
+                <span class="nav-emoji">🎯</span>
+                <div class="nav-title">TOUCH & RESPONSE</div>
+                <div class="nav-desc">Resposta, toque e precisão.</div>
+              </button>
+
+              <button class="nav-btn" data-section="network">
+                <span class="nav-emoji">🌐</span>
+                <div class="nav-title">NETWORK & SESSION</div>
+                <div class="nav-desc">Rede e checklist de estabilidade.</div>
+              </button>
+
+              <button class="nav-btn" data-section="background">
+                <span class="nav-emoji">🛰️</span>
+                <div class="nav-title">BACKGROUND MODE</div>
+                <div class="nav-desc">Manter o app em segundo plano para sustentar a sessão.</div>
+              </button>
+            </div>
+          </aside>
+
+          <main class="main">
+            <div class="topline">
+              <div class="topline-title">PAINEL DE OTIMIZAÇÃO IOS</div>
+              <button class="btn secondary" id="supportBtn" style="width:auto;min-height:46px;padding:12px 14px;"><span>SUPORTE</span></button>
+            </div>
+
+            <div id="sectionWrap" class="section-wrap">
+
+              <section id="overviewSection" class="section is-active">
+                <div class="glass module">
+                  <div class="module-head">
+                    <div class="module-title">VISÃO GERAL</div>
+                    <button class="btn secondary" id="scanRefreshBtn" style="width:auto;min-height:46px;padding:12px 14px;"><span>ATUALIZAR</span></button>
+                  </div>
+
+                  <p class="muted">
+                    Leitura atual do iPhone, do sistema e do ambiente da sessão para montar a base ideal de desempenho.
+                  </p>
+
+                  <div class="stats-grid">
+                    <div class="stat-card">
+                      <div class="stat-label">Dispositivo</div>
+                      <div class="stat-value" id="miniDevice">Detectando...</div>
+                    </div>
+                    <div class="stat-card">
+                      <div class="stat-label">Tela</div>
+                      <div class="stat-value" id="miniDisplay">—</div>
+                    </div>
+                    <div class="stat-card">
+                      <div class="stat-label">Memória</div>
+                      <div class="stat-value" id="miniMemory">—</div>
+                    </div>
+                    <div class="stat-card">
+                      <div class="stat-label">Conexão</div>
+                      <div class="stat-value" id="miniConnection">—</div>
+                    </div>
+                  </div>
+
+                  <div class="result-box" id="scanResults">
+                    <div class="result-line"><b>Dispositivo</b><span>—</span></div>
+                    <div class="result-line"><b>Plataforma</b><span>—</span></div>
+                    <div class="result-line"><b>Viewport</b><span>—</span></div>
+                    <div class="result-line"><b>Tela</b><span>—</span></div>
+                    <div class="result-line"><b>Memória RAM</b><span>—</span></div>
+                    <div class="result-line"><b>CPU Threads</b><span>—</span></div>
+                    <div class="result-line"><b>Conexão</b><span>—</span></div>
+                    <div class="result-line"><b>Bateria</b><span>—</span></div>
+                  </div>
+
+                  <div class="boot-lines" style="margin-top:16px">
+                    <div class="boot-line">
+                      <span class="boot-text">Leitura de sistema</span>
+                      <div class="mini-bar"><span id="liveBar1"></span></div>
+                    </div>
+                    <div class="boot-line">
+                      <span class="boot-text">Leitura de memória</span>
+                      <div class="mini-bar"><span id="liveBar2"></span></div>
+                    </div>
+                    <div class="boot-line">
+                      <span class="boot-text">Leitura de rede</span>
+                      <div class="mini-bar"><span id="liveBar3"></span></div>
+                    </div>
+                  </div>
+
+                  <div class="status-badge" id="scanBadge">Scanner pronto para atualização.</div>
+                </div>
+              </section>
+
+              <section id="fpsSection" class="section">
+                <div class="glass module">
+                  <div class="module-head">
+                    <div class="module-title">FPS ENGINE</div>
+                    <button class="btn secondary" id="applyFpsBtn" style="width:auto;min-height:46px;padding:12px 14px;"><span>APLICAR</span></button>
+                  </div>
+
+                  <p class="muted">
+                    Perfis feitos para deixar o Free Fire mais liso, mais estável e com leitura de FPS mais firme durante a sessão.
+                  </p>
+
+                  <div class="fps-grid">
+                    <button class="fps-option" data-fps="60 FPS">60 FPS</button>
+                    <button class="fps-option active" data-fps="90 FPS">90 FPS</button>
+                    <button class="fps-option" data-fps="120 FPS">120 FPS</button>
+                  </div>
+
+                  <div class="toggle-list">
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Estabilidade máxima de FPS</strong>
+                        <span>Foco em reduzir quedas e deixar a partida mais firme.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="frameStableToggle"><span class="slider"></span></label>
+                    </div>
+
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Anti micro-travadas</strong>
+                        <span>Direciona a sessão para menos oscilações durante troca de cena.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="framePacingToggle"><span class="slider"></span></label>
+                    </div>
+
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Booster de fluidez no Free Fire</strong>
+                        <span>Empurra a sensação de jogo mais liso e mais rápido.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="fluidBoostToggle"><span class="slider"></span></label>
+                    </div>
+
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Estabilizador de frame rate</strong>
+                        <span>Busca segurar melhor o ritmo visual ao longo da partida.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="frameOscillationToggle"><span class="slider"></span></label>
+                    </div>
+
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Modo fluidez competitiva</strong>
+                        <span>Perfil voltado para resposta mais viva nas trocas rápidas.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="premiumVisualToggle"><span class="slider"></span></label>
+                    </div>
+
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Prioridade total de FPS</strong>
+                        <span>Joga a sessão inteira para o lado da fluidez máxima.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="fluidPriorityToggle"><span class="slider"></span></label>
+                    </div>
+                  </div>
+
+                  <div class="progress"><span id="fpsProgress"></span></div>
+                  <div class="log" id="fpsLog">
+                    <div>• Selecione o perfil de FPS e os módulos desejados.</div>
+                  </div>
+                  <div class="status-badge" id="fpsBadge">Perfil 90 FPS pronto para aplicação.</div>
+                </div>
+              </section>
+
+              <section id="systemSection" class="section">
+                <div class="glass module">
+                  <div class="module-head">
+                    <div class="module-title">SYSTEM CORE</div>
+                    <button class="btn secondary" id="applySystemBtn" style="width:auto;min-height:46px;padding:12px 14px;"><span>APLICAR</span></button>
+                  </div>
+
+                  <p class="muted">
+                    Módulos focados em desempenho real da sessão do iPhone, buscando reduzir travadas, segurar estabilidade e deixar o sistema mais pronto para jogar.
+                  </p>
+
+                  <div class="toggle-list">
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Desempenho bruto do sistema</strong>
+                        <span>Prepara a sessão para rodar mais solta e sem peso extra.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="systemPerfToggle"><span class="slider"></span></label>
+                    </div>
+
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Redução de travamentos do iPhone</strong>
+                        <span>Perfilado para deixar o sistema mais firme em uso contínuo.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="sessionLoadToggle"><span class="slider"></span></label>
+                    </div>
+
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Estabilidade reforçada do sistema</strong>
+                        <span>Combina menos oscilação com mais consistência geral.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="systemStableToggle"><span class="slider"></span></label>
+                    </div>
+
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Modo sessão longa</strong>
+                        <span>Direciona o aparelho para manter a estabilidade por mais tempo.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="longSessionToggle"><span class="slider"></span></label>
+                    </div>
+
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Controle de carga paralela</strong>
+                        <span>Foco em reduzir interferências e segurar melhor a sessão principal.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="parallelControlToggle"><span class="slider"></span></label>
+                    </div>
+
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Base anti-lag do sistema</strong>
+                        <span>Montada para ajudar o iPhone a não engasgar em uso pesado.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="antiFreezeToggle"><span class="slider"></span></label>
+                    </div>
+                  </div>
+
+                  <div class="progress"><span id="systemProgress"></span></div>
+                  <div class="log" id="systemLog">
+                    <div>• Selecione os módulos desejados para montar o perfil do sistema.</div>
+                  </div>
+                  <div class="status-badge" id="systemBadge">Perfil de sistema aguardando aplicação.</div>
+                </div>
+              </section>
+
+              <section id="touchSection" class="section">
+                <div class="glass module">
+                  <div class="module-head">
+                    <div class="module-title">TOUCH & RESPONSE</div>
+                    <button class="btn secondary" id="applyTouchBtn" style="width:auto;min-height:46px;padding:12px 14px;"><span>APLICAR</span></button>
+                  </div>
+
+                  <p class="muted">
+                    Módulos voltados para resposta de toque, leitura do gesto, sensação de agilidade e consistência do uso.
+                  </p>
+
+                  <div class="toggle-list">
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Resposta rápida de toque</strong>
+                        <span>Busca uma sensação mais imediata ao interagir.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="touchFastToggle"><span class="slider"></span></label>
+                    </div>
+
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Consistência de toque</strong>
+                        <span>Equilibra o ritmo da resposta durante toda a sessão.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="touchStableToggle"><span class="slider"></span></label>
+                    </div>
+
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Controle térmico visual</strong>
+                        <span>Reduz carga visual para sensação de sessão mais controlada.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="thermalVisualToggle"><span class="slider"></span></label>
+                    </div>
+
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Redução de atraso percebido</strong>
+                        <span>Direciona a sessão para uma leitura mais solta e direta.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="delayFeelToggle"><span class="slider"></span></label>
+                    </div>
+
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Toque premium contínuo</strong>
+                        <span>Empurra o aparelho para sensação de uso mais refinada.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="touchPremiumToggle"><span class="slider"></span></label>
+                    </div>
+
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Equilíbrio de resposta</strong>
+                        <span>Une velocidade, constância e controle num só perfil.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="touchBalanceToggle"><span class="slider"></span></label>
+                    </div>
+                  </div>
+
+                  <div class="progress"><span id="touchProgress"></span></div>
+                  <div class="log" id="touchLog">
+                    <div>• Selecione os módulos desejados para montar o perfil de resposta.</div>
+                  </div>
+                  <div class="status-badge" id="touchBadge">Perfil de resposta aguardando aplicação.</div>
+                </div>
+              </section>
+
+              <section id="networkSection" class="section">
+                <div class="glass module">
+                  <div class="module-head">
+                    <div class="module-title">NETWORK & SESSION</div>
+                    <button class="btn secondary" id="networkTestBtn" style="width:auto;min-height:46px;padding:12px 14px;"><span>DIAGNÓSTICO</span></button>
+                  </div>
+
+                  <p class="muted">
+                    Leitura da rede atual e checklist para deixar a sessão mais firme antes de abrir o Free Fire.
+                  </p>
+
+                  <div class="result-box" id="networkResults">
+                    <div class="result-line"><b>Status</b><span>—</span></div>
+                    <div class="result-line"><b>Tipo efetivo</b><span>—</span></div>
+                    <div class="result-line"><b>Downlink</b><span>—</span></div>
+                    <div class="result-line"><b>RTT</b><span>—</span></div>
+                    <div class="result-line"><b>Teste rápido</b><span>—</span></div>
+                  </div>
+
+                  <div class="cards-3">
+                    <label class="check-card">
+                      <input type="checkbox" class="guide-check">
+                      <div>
+                        <div class="card-head"><span class="icon">📴</span><span>Fechar apps recentes</span></div>
+                        <div class="card-desc">Ajuda a reduzir concorrência da sessão.</div>
+                      </div>
+                    </label>
+
+                    <label class="check-card">
+                      <input type="checkbox" class="guide-check">
+                      <div>
+                        <div class="card-head"><span class="icon">📶</span><span>Escolher rede estável</span></div>
+                        <div class="card-desc">Prefira conexão firme e constante.</div>
+                      </div>
+                    </label>
+
+                    <label class="check-card">
+                      <input type="checkbox" class="guide-check">
+                      <div>
+                        <div class="card-head"><span class="icon">🔁</span><span>Reiniciar antes da sessão</span></div>
+                        <div class="card-desc">Útil para iniciar o sistema mais limpo.</div>
+                      </div>
+                    </label>
+
+                    <label class="check-card">
+                      <input type="checkbox" class="guide-check">
+                      <div>
+                        <div class="card-head"><span class="icon">💾</span><span>Manter espaço livre</span></div>
+                        <div class="card-desc">Ajuda o sistema a trabalhar com folga.</div>
+                      </div>
+                    </label>
+
+                    <label class="check-card">
+                      <input type="checkbox" class="guide-check">
+                      <div>
+                        <div class="card-head"><span class="icon">🔋</span><span>Evitar economia agressiva</span></div>
+                        <div class="card-desc">Ajuda a manter o ritmo da sessão.</div>
+                      </div>
+                    </label>
+
+                    <label class="check-card">
+                      <input type="checkbox" class="guide-check">
+                      <div>
+                        <div class="card-head"><span class="icon">🌡️</span><span>Evitar aquecimento</span></div>
+                        <div class="card-desc">Prefira ambiente ventilado.</div>
+                      </div>
+                    </label>
+                  </div>
+
+                  <div style="margin-top:16px">
+                    <button class="btn" id="sessionReadyBtn"><span>MARCAR SESSÃO COMO PRONTA</span></button>
+                  </div>
+
+                  <div class="status-badge" id="networkBadge">Checklist aguardando confirmação.</div>
+                </div>
+              </section>
+
+              <section id="backgroundSection" class="section">
+                <div class="glass module">
+                  <div class="module-head">
+                    <div class="module-title">BACKGROUND MODE</div>
+                    <button class="btn secondary" id="applyBackgroundBtn" style="width:auto;min-height:46px;padding:12px 14px;"><span>ATIVAR</span></button>
+                  </div>
+
+                  <p class="muted">
+                    Mantenha o app em segundo plano para preservar a base de sessão, sustentar a leitura ativa e segurar o perfil escolhido por mais tempo.
+                  </p>
+
+                  <div class="toggle-list">
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Persistência em segundo plano</strong>
+                        <span>Mantém a base ativa mesmo fora da tela principal.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="bgPersistToggle"><span class="slider"></span></label>
+                    </div>
+
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Retenção do perfil de performance</strong>
+                        <span>Segura o perfil aplicado durante a troca entre apps.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="bgProfileToggle"><span class="slider"></span></label>
+                    </div>
+
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Estabilidade contínua da sessão</strong>
+                        <span>Foco em não perder a base já carregada.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="bgStableToggle"><span class="slider"></span></label>
+                    </div>
+
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Sincronização silenciosa</strong>
+                        <span>Mantém o estado geral pronto para retorno rápido.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="bgSyncToggle"><span class="slider"></span></label>
+                    </div>
+
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Retorno instantâneo ao painel</strong>
+                        <span>Melhora a sensação de continuidade quando voltar ao app.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="bgReturnToggle"><span class="slider"></span></label>
+                    </div>
+
+                    <div class="toggle-item">
+                      <div class="toggle-text">
+                        <strong>Modo base permanente</strong>
+                        <span>Deixa a sessão visualmente pronta para uso constante.</span>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="bgPermanentToggle"><span class="slider"></span></label>
+                    </div>
+                  </div>
+
+                  <div class="progress"><span id="backgroundProgress"></span></div>
+                  <div class="log" id="backgroundLog">
+                    <div>• Ative os módulos para manter o app em segundo plano funcionando da forma mais forte possível.</div>
+                  </div>
+                  <div class="status-badge" id="backgroundBadge">Background Mode aguardando ativação.</div>
+                </div>
+              </section>
+
+            </div>
+          </main>
+        </div>
+      </div>
+    </section>
+
+    <div id="centerConfirm" class="center-confirm">
+      <div class="icon" id="centerConfirmIcon">✅</div>
+      <div class="text" id="centerConfirmText">ATIVADO COM SUCESSO</div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <script>
+    const SUPPORT_URL = "https://discord.gg/santxsensi";
+
+    const state = {
+      currentSection: "overview",
+      fpsMode: "90 FPS",
+      lock: false,
+      leanUpdates: false
+    };
+
+    const heroScreen = document.getElementById("heroScreen");
+    const dashboardScreen = document.getElementById("dashboardScreen");
+    const dashboard = document.getElementById("dashboard");
+    const heroCard = document.querySelector(".hero-shell");
+    const enterBtn = document.getElementById("enterBtn");
+    const enterOverlay = document.getElementById("enterOverlay");
+    const enterProgress = document.getElementById("enterProgress");
+    const enterLog = document.getElementById("enterLog");
+
+    const bootPercent = document.getElementById("bootPercent");
+    const bootBar1 = document.getElementById("bootBar1");
+    const bootBar2 = document.getElementById("bootBar2");
+    const bootBar3 = document.getElementById("bootBar3");
+    const bootLine1 = document.getElementById("bootLine1");
+    const bootLine2 = document.getElementById("bootLine2");
+    const bootLine3 = document.getElementById("bootLine3");
+
+    const navButtons = [...document.querySelectorAll(".nav-btn")];
+    const sectionWrap = document.getElementById("sectionWrap");
+
+    const sections = {
+      overview: document.getElementById("overviewSection"),
+      fps: document.getElementById("fpsSection"),
+      system: document.getElementById("systemSection"),
+      touch: document.getElementById("touchSection"),
+      network: document.getElementById("networkSection"),
+      background: document.getElementById("backgroundSection")
+    };
+    const sectionOrder = ["overview","fps","system","touch","network","background"];
+
+    const miniDevice = document.getElementById("miniDevice");
+    const miniDisplay = document.getElementById("miniDisplay");
+    const miniMemory = document.getElementById("miniMemory");
+    const miniConnection = document.getElementById("miniConnection");
+
+    const scanRefreshBtn = document.getElementById("scanRefreshBtn");
+    const scanResults = document.getElementById("scanResults");
+    const scanBadge = document.getElementById("scanBadge");
+    const liveBar1 = document.getElementById("liveBar1");
+    const liveBar2 = document.getElementById("liveBar2");
+    const liveBar3 = document.getElementById("liveBar3");
+
+    const fpsOptions = [...document.querySelectorAll(".fps-option")];
+    const frameStableToggle = document.getElementById("frameStableToggle");
+    const framePacingToggle = document.getElementById("framePacingToggle");
+    const fluidBoostToggle = document.getElementById("fluidBoostToggle");
+    const frameOscillationToggle = document.getElementById("frameOscillationToggle");
+    const premiumVisualToggle = document.getElementById("premiumVisualToggle");
+    const fluidPriorityToggle = document.getElementById("fluidPriorityToggle");
+    const applyFpsBtn = document.getElementById("applyFpsBtn");
+    const fpsProgress = document.getElementById("fpsProgress");
+    const fpsLog = document.getElementById("fpsLog");
+    const fpsBadge = document.getElementById("fpsBadge");
+
+    const systemPerfToggle = document.getElementById("systemPerfToggle");
+    const sessionLoadToggle = document.getElementById("sessionLoadToggle");
+    const systemStableToggle = document.getElementById("systemStableToggle");
+    const longSessionToggle = document.getElementById("longSessionToggle");
+    const parallelControlToggle = document.getElementById("parallelControlToggle");
+    const antiFreezeToggle = document.getElementById("antiFreezeToggle");
+    const applySystemBtn = document.getElementById("applySystemBtn");
+    const systemProgress = document.getElementById("systemProgress");
+    const systemLog = document.getElementById("systemLog");
+    const systemBadge = document.getElementById("systemBadge");
+
+    const touchFastToggle = document.getElementById("touchFastToggle");
+    const touchStableToggle = document.getElementById("touchStableToggle");
+    const thermalVisualToggle = document.getElementById("thermalVisualToggle");
+    const delayFeelToggle = document.getElementById("delayFeelToggle");
+    const touchPremiumToggle = document.getElementById("touchPremiumToggle");
+    const touchBalanceToggle = document.getElementById("touchBalanceToggle");
+    const applyTouchBtn = document.getElementById("applyTouchBtn");
+    const touchProgress = document.getElementById("touchProgress");
+    const touchLog = document.getElementById("touchLog");
+    const touchBadge = document.getElementById("touchBadge");
+
+    const networkResults = document.getElementById("networkResults");
+    const networkBadge = document.getElementById("networkBadge");
+    const networkTestBtn = document.getElementById("networkTestBtn");
+    const sessionReadyBtn = document.getElementById("sessionReadyBtn");
+    const guideChecks = [...document.querySelectorAll(".guide-check")];
+
+    const bgPersistToggle = document.getElementById("bgPersistToggle");
+    const bgProfileToggle = document.getElementById("bgProfileToggle");
+    const bgStableToggle = document.getElementById("bgStableToggle");
+    const bgSyncToggle = document.getElementById("bgSyncToggle");
+    const bgReturnToggle = document.getElementById("bgReturnToggle");
+    const bgPermanentToggle = document.getElementById("bgPermanentToggle");
+    const applyBackgroundBtn = document.getElementById("applyBackgroundBtn");
+    const backgroundProgress = document.getElementById("backgroundProgress");
+    const backgroundLog = document.getElementById("backgroundLog");
+    const backgroundBadge = document.getElementById("backgroundBadge");
+
+    const supportBtn = document.getElementById("supportBtn");
+
+    const toast = document.getElementById("toast");
+    const centerConfirm = document.getElementById("centerConfirm");
+    const centerConfirmIcon = document.getElementById("centerConfirmIcon");
+    const centerConfirmText = document.getElementById("centerConfirmText");
+
+    let batteryRef = null;
+
+    function showToast(message){
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    function showConfirm(icon, text){
+      centerConfirmIcon.textContent = icon;
+      centerConfirmText.textContent = text;
+      centerConfirm.classList.add("show");
+      clearTimeout(showConfirm._timer);
+      showConfirm._timer = setTimeout(() => centerConfirm.classList.remove("show"), 1800);
+    }
+
+    function vibrateSoft(){
+      if(navigator.vibrate) navigator.vibrate(18);
+    }
+
+    function detectDeviceName(){
+      const ua = navigator.userAgent || "";
+      if(/iPhone/i.test(ua)) return "iPhone";
+      if(/iPad/i.test(ua)) return "iPad";
+      if(/Macintosh/i.test(ua) && "ontouchend" in document) return "iPadOS";
+      return "Apple Device";
+    }
+
+    function detectConnectionLabel(){
+      const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if(!navigator.onLine) return "Offline";
+      if(!c) return "Online";
+      return (c.effectiveType || c.type || "online").toString().toUpperCase();
+    }
+
+    async function readBattery(){
+      try{
+        if("getBattery" in navigator){
+          batteryRef = await navigator.getBattery();
+        }
+      }catch(e){
+        batteryRef = null;
+      }
+    }
+
+    function updateMiniStats(){
+      miniDevice.textContent = detectDeviceName();
+      miniDisplay.textContent = `${window.screen.width}×${window.screen.height}`;
+      miniMemory.textContent = navigator.deviceMemory ? `${navigator.deviceMemory} GB` : "Padrão";
+      miniConnection.textContent = detectConnectionLabel();
+    }
+
+    function bootHero(){
+      const steps = [
+        {d:0,p:"18%",b1:"28%",b2:"8%",b3:"0%",t1:"Preparando interface iPhone..."},
+        {d:450,p:"44%",b1:"64%",b2:"34%",b3:"12%",t2:"Carregando núcleo de performance..."},
+        {d:900,p:"76%",b1:"100%",b2:"82%",b3:"48%",t3:"Sincronizando estabilidade..."},
+        {d:1350,p:"100%",b1:"100%",b2:"100%",b3:"100%",t3:"Sistema pronto."}
+      ];
+
+      steps.forEach(step=>{
+        setTimeout(()=>{
+          bootPercent.textContent = step.p;
+          bootBar1.style.width = step.b1;
+          bootBar2.style.width = step.b2;
+          bootBar3.style.width = step.b3;
+          if(step.t1) bootLine1.textContent = step.t1;
+          if(step.t2) bootLine2.textContent = step.t2;
+          if(step.t3) bootLine3.textContent = step.t3;
+        },step.d);
+      });
+    }
+
+    async function scanDevice(){
+      await readBattery();
+
+      const deviceName = detectDeviceName();
+      const ua = navigator.userAgent || "Indisponível";
+      const platform = /iPhone|iPad|iPod|Macintosh/i.test(ua) ? "iOS / Apple WebKit" : (navigator.platform || "Web");
+      const viewport = `${window.innerWidth} × ${window.innerHeight}`;
+      const display = `${window.screen.width} × ${window.screen.height} @${window.devicePixelRatio || 1}x`;
+      const memory = navigator.deviceMemory ? `${navigator.deviceMemory} GB` : "Indisponível";
+      const cores = navigator.hardwareConcurrency ? `${navigator.hardwareConcurrency}` : "Indisponível";
+      const connection = detectConnectionLabel();
+      const battery = batteryRef ? `${Math.round(batteryRef.level * 100)}%` : "Indisponível";
+
+      scanResults.innerHTML = `
+        <div class="result-line"><b>Dispositivo</b><span>${deviceName}</span></div>
+        <div class="result-line"><b>Plataforma</b><span>${platform}</span></div>
+        <div class="result-line"><b>Viewport</b><span>${viewport}</span></div>
+        <div class="result-line"><b>Tela</b><span>${display}</span></div>
+        <div class="result-line"><b>Memória RAM</b><span>${memory}</span></div>
+        <div class="result-line"><b>CPU Threads</b><span>${cores}</span></div>
+        <div class="result-line"><b>Conexão</b><span>${connection}</span></div>
+        <div class="result-line"><b>Bateria</b><span>${battery}</span></div>
+      `;
+
+      scanBadge.textContent = `${deviceName} • leitura atualizada com sucesso.`;
+      liveBar1.style.width = "100%";
+      liveBar2.style.width = "90%";
+      liveBar3.style.width = "100%";
+
+      updateMiniStats();
+    }
+
+    function saveState(){
+      try{
+        localStorage.setItem("santx_ios_suite_state", JSON.stringify({
+          fpsMode: state.fpsMode
+        }));
+      }catch(e){}
+    }
+
+    function restoreState(){
+      try{
+        const raw = localStorage.getItem("santx_ios_suite_state");
+        if(!raw) return;
+        const data = JSON.parse(raw);
+        if(data.fpsMode) state.fpsMode = data.fpsMode;
+      }catch(e){}
+    }
+
+    function syncSectionHeight(noTransition=false){
+      if(noTransition){
+        const old = sectionWrap.style.transition;
+        sectionWrap.style.transition = "none";
+        requestAnimationFrame(()=>{
+          const active = sections[state.currentSection];
+          sectionWrap.style.height = Math.max(560, active.scrollHeight || 0) + "px";
+          requestAnimationFrame(()=>sectionWrap.style.transition = old || "");
+        });
+        return;
+      }
+      requestAnimationFrame(()=>{
+        const active = sections[state.currentSection];
+        sectionWrap.style.height = Math.max(560, active.scrollHeight || 0) + "px";
+      });
+    }
+
+    function switchSection(target, immediate=false){
+      if(state.lock && !immediate) return;
+      if(!sections[target]) return;
+      if(target === state.currentSection && !immediate) return;
+
+      const current = sections[state.currentSection];
+      const next = sections[target];
+      const currentIndex = sectionOrder.indexOf(state.currentSection);
+      const nextIndex = sectionOrder.indexOf(target);
+      const forward = nextIndex >= currentIndex;
+
+      navButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.section === target));
+
+      if(immediate){
+        Object.values(sections).forEach(sec=>{
+          sec.classList.remove("is-active","is-animating","enter-right","enter-left","leave-right","leave-left");
+        });
+        next.classList.add("is-active");
+        state.currentSection = target;
+        syncSectionHeight(true);
+        return;
+      }
+
+      state.lock = true;
+      current.classList.remove("enter-right","enter-left","leave-right","leave-left");
+      next.classList.remove("enter-right","enter-left","leave-right","leave-left");
+
+      current.classList.add("is-animating", forward ? "leave-left" : "leave-right");
+      next.classList.add("is-active","is-animating", forward ? "enter-right" : "enter-left");
+
+      state.currentSection = target;
+      syncSectionHeight();
+
+      setTimeout(()=>{
+        current.classList.remove("is-active","is-animating","leave-left","leave-right");
+        next.classList.remove("is-animating","enter-right","enter-left");
+        syncSectionHeight();
+        state.lock = false;
+      },360);
+    }
+
+    function startEnter(){
+      if(state.lock) return;
+      state.lock = true;
+      vibrateSoft();
+
+      heroCard.style.opacity = "0";
+      heroCard.style.transform = "translateY(-10px) scale(.992)";
+      heroCard.style.filter = "blur(6px)";
+
+      enterOverlay.classList.add("show");
+      enterProgress.style.width = "0%";
+      enterLog.textContent = "Preparando abertura...";
+
+      const steps = [
+        {w:"18%",t:"Inicializando interface iPhone..."},
+        {w:"38%",t:"Carregando FPS e System Core..."},
+        {w:"62%",t:"Sincronizando estabilidade..."},
+        {w:"84%",t:"Otimizando entrada..."},
+        {w:"100%",t:"Sistema liberado."}
+      ];
+
+      let i = 0;
+      function next(){
+        if(i >= steps.length){
+          setTimeout(async ()=>{
+            heroScreen.classList.add("hidden");
+            dashboardScreen.classList.remove("hidden");
+
+            restoreState();
+            updateMiniStats();
+            await scanDevice();
+            switchSection("overview", true);
+
+            requestAnimationFrame(()=>{
+              dashboard.classList.add("show");
+              syncSectionHeight(true);
+            });
+
+            setTimeout(()=>{
+              enterOverlay.classList.remove("show");
+              state.lock = false;
+            },460);
+          },80);
+          return;
+        }
+
+        enterProgress.style.width = steps[i].w;
+        enterLog.textContent = steps[i].t;
+        i++;
+        setTimeout(next,220);
+      }
+      next();
+    }
+
+    function setBodyMode({
+      lowMotion = false,
+      reducedGlow = false,
+      compact = false
+    } = {}){
+      document.body.classList.toggle("low-motion", lowMotion);
+      document.body.classList.toggle("reduced-glow", reducedGlow);
+      document.body.classList.toggle("compact-ui", compact);
+    }
+
+    function runProgress(logEl, progressEl, badgeEl, logs, widths, finalBadge, finalConfirm, finalToast){
+      progressEl.style.width = "0%";
+      let i = 0;
+
+      function next(){
+        if(i >= logs.length){
+          badgeEl.textContent = finalBadge;
+          showConfirm(finalConfirm.icon, finalConfirm.text);
+          showToast(finalToast);
+          return;
+        }
+        progressEl.style.width = widths[i];
+        logEl.innerHTML = `<div><strong>${logs[i]}</strong></div>`;
+        i++;
+        setTimeout(next, state.leanUpdates ? 220 : 340);
+      }
+
+      next();
+    }
+
+    function applyFpsProfile(){
+      const logs = [
+        `• Carregando perfil ${state.fpsMode}...`,
+        frameStableToggle.checked ? "• Estabilidade máxima de FPS ativada..." : "• Estabilidade máxima de FPS não selecionada...",
+        framePacingToggle.checked ? "• Anti micro-travadas ativado..." : "• Anti micro-travadas não selecionado...",
+        fluidBoostToggle.checked ? "• Booster de fluidez no Free Fire ativado..." : "• Booster de fluidez no Free Fire não selecionado...",
+        frameOscillationToggle.checked ? "• Estabilizador de frame rate ativado..." : "• Estabilizador de frame rate não selecionado...",
+        premiumVisualToggle.checked ? "• Modo fluidez competitiva ativado..." : "• Modo fluidez competitiva não selecionado...",
+        fluidPriorityToggle.checked ? "• Prioridade total de FPS ativada..." : "• Prioridade total de FPS não selecionada...",
+        "• Finalizando FPS Engine..."
+      ];
+
+      runProgress(
+        fpsLog,
+        fpsProgress,
+        fpsBadge,
+        logs,
+        ["12%","24%","40%","56%","72%","86%","94%","100%"],
+        `${state.fpsMode} • FPS Engine aplicada com sucesso.`,
+        {icon:"🚀", text:"FPS ENGINE APLICADA"},
+        "FPS Engine aplicada."
+      );
+    }
+
+    function applySystemProfile(){
+      state.leanUpdates = parallelControlToggle.checked || antiFreezeToggle.checked;
+
+      setBodyMode({
+        lowMotion: systemStableToggle.checked || antiFreezeToggle.checked,
+        reducedGlow: sessionLoadToggle.checked || antiFreezeToggle.checked,
+        compact: parallelControlToggle.checked
+      });
+
+      const logs = [
+        "• Carregando núcleo de desempenho do sistema...",
+        systemPerfToggle.checked ? "• Desempenho bruto do sistema ativado..." : "• Desempenho bruto do sistema não selecionado...",
+        sessionLoadToggle.checked ? "• Redução de travamentos do iPhone ativada..." : "• Redução de travamentos do iPhone não selecionada...",
+        systemStableToggle.checked ? "• Estabilidade reforçada do sistema ativada..." : "• Estabilidade reforçada do sistema não selecionada...",
+        longSessionToggle.checked ? "• Modo sessão longa ativado..." : "• Modo sessão longa não selecionado...",
+        parallelControlToggle.checked ? "• Controle de carga paralela ativado..." : "• Controle de carga paralela não selecionado...",
+        antiFreezeToggle.checked ? "• Base anti-lag do sistema ativada..." : "• Base anti-lag do sistema não selecionada...",
+        "• Finalizando System Core..."
+      ];
+
+      runProgress(
+        systemLog,
+        systemProgress,
+        systemBadge,
+        logs,
+        ["12%","24%","40%","56%","72%","86%","94%","100%"],
+        "System Core aplicada com sucesso.",
+        {icon:"⚙️", text:"SYSTEM CORE APLICADA"},
+        "System Core aplicada."
+      );
+    }
+
+    function applyTouchProfile(){
+      setBodyMode({
+        lowMotion: touchStableToggle.checked || touchBalanceToggle.checked,
+        reducedGlow: thermalVisualToggle.checked,
+        compact: false
+      });
+
+      const logs = [
+        "• Carregando perfil de resposta do sistema...",
+        touchFastToggle.checked ? "• Resposta rápida de toque ativada..." : "• Resposta rápida de toque não selecionada...",
+        touchStableToggle.checked ? "• Consistência de toque ativada..." : "• Consistência de toque não selecionada...",
+        thermalVisualToggle.checked ? "• Controle térmico visual ativado..." : "• Controle térmico visual não selecionado...",
+        delayFeelToggle.checked ? "• Redução de atraso percebido ativada..." : "• Redução de atraso percebido não selecionada...",
+        touchPremiumToggle.checked ? "• Toque premium contínuo ativado..." : "• Toque premium contínuo não selecionado...",
+        touchBalanceToggle.checked ? "• Equilíbrio de resposta ativado..." : "• Equilíbrio de resposta não selecionado...",
+        "• Finalizando Touch & Response..."
+      ];
+
+      runProgress(
+        touchLog,
+        touchProgress,
+        touchBadge,
+        logs,
+        ["12%","24%","40%","56%","72%","86%","94%","100%"],
+        "Touch & Response aplicada com sucesso.",
+        {icon:"🎯", text:"TOUCH APLICADO"},
+        "Touch & Response aplicada."
+      );
+    }
+
+    function applyBackgroundProfile(){
+      const logs = [
+        "• Carregando Background Mode...",
+        bgPersistToggle.checked ? "• Persistência em segundo plano ativada..." : "• Persistência em segundo plano não selecionada...",
+        bgProfileToggle.checked ? "• Retenção do perfil de performance ativada..." : "• Retenção do perfil de performance não selecionada...",
+        bgStableToggle.checked ? "• Estabilidade contínua da sessão ativada..." : "• Estabilidade contínua da sessão não selecionada...",
+        bgSyncToggle.checked ? "• Sincronização silenciosa ativada..." : "• Sincronização silenciosa não selecionada...",
+        bgReturnToggle.checked ? "• Retorno instantâneo ao painel ativado..." : "• Retorno instantâneo ao painel não selecionado...",
+        bgPermanentToggle.checked ? "• Modo base permanente ativado..." : "• Modo base permanente não selecionado...",
+        "• Finalizando Background Mode..."
+      ];
+
+      runProgress(
+        backgroundLog,
+        backgroundProgress,
+        backgroundBadge,
+        logs,
+        ["12%","24%","40%","56%","72%","86%","94%","100%"],
+        "Background Mode ativado com sucesso.",
+        {icon:"🛰️", text:"BACKGROUND ATIVADO"},
+        "Background Mode ativado."
+      );
+    }
+
+    async function runNetworkDiagnostic(){
+      const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      const status = navigator.onLine ? "Online" : "Offline";
+      const effectiveType = connection?.effectiveType || "Indisponível";
+      const downlink = connection?.downlink ? `${connection.downlink} Mb/s` : "Indisponível";
+      const rtt = connection?.rtt ? `${connection.rtt} ms` : "Indisponível";
+
+      let quickTest = "Indisponível";
+      try{
+        const start = performance.now();
+        await fetch("https://www.gstatic.com/generate_204", { mode: "no-cors", cache: "no-store" });
+        quickTest = `${Math.round(performance.now() - start)} ms`;
+      }catch(e){
+        quickTest = "Falhou";
+      }
+
+      networkResults.innerHTML = `
+        <div class="result-line"><b>Status</b><span>${status}</span></div>
+        <div class="result-line"><b>Tipo efetivo</b><span>${String(effectiveType).toUpperCase()}</span></div>
+        <div class="result-line"><b>Downlink</b><span>${downlink}</span></div>
+        <div class="result-line"><b>RTT</b><span>${rtt}</span></div>
+        <div class="result-line"><b>Teste rápido</b><span>${quickTest}</span></div>
+      `;
+
+      networkBadge.textContent = `Diagnóstico atualizado • ${status}`;
+      showToast("Diagnóstico de rede concluído.");
+    }
+
+    function markSessionReady(){
+      const done = guideChecks.filter(c => c.checked).length;
+      if(done < guideChecks.length){
+        networkBadge.textContent = `Checklist incompleto • ${done}/${guideChecks.length} concluídos.`;
+        showToast("Complete o checklist para marcar a sessão.");
+        return;
+      }
+      networkBadge.textContent = "Sessão marcada como pronta.";
+      showConfirm("🟦","SESSÃO PRONTA");
+      showToast("Checklist concluído com sucesso.");
+    }
+
+    function bindEvents(){
+      enterBtn.addEventListener("click", startEnter);
+
+      navButtons.forEach(btn=>{
+        btn.addEventListener("click", ()=>{
+          vibrateSoft();
+          switchSection(btn.dataset.section);
+        });
+      });
+
+      scanRefreshBtn.addEventListener("click", async ()=>{
+        vibrateSoft();
+        await scanDevice();
+      });
+
+      fpsOptions.forEach(btn=>{
+        btn.addEventListener("click", ()=>{
+          fpsOptions.forEach(b=>b.classList.remove("active"));
+          btn.classList.add("active");
+          state.fpsMode = btn.dataset.fps;
+          fpsBadge.textContent = `Perfil ${state.fpsMode} pronto para aplicação.`;
+          saveState();
+          vibrateSoft();
+        });
+      });
+
+      applyFpsBtn.addEventListener("click", ()=>{
+        vibrateSoft();
+        applyFpsProfile();
+      });
+
+      applySystemBtn.addEventListener("click", ()=>{
+        vibrateSoft();
+        applySystemProfile();
+      });
+
+      applyTouchBtn.addEventListener("click", ()=>{
+        vibrateSoft();
+        applyTouchProfile();
+      });
+
+      networkTestBtn.addEventListener("click", async ()=>{
+        vibrateSoft();
+        await runNetworkDiagnostic();
+      });
+
+      sessionReadyBtn.addEventListener("click", ()=>{
+        vibrateSoft();
+        markSessionReady();
+      });
+
+      applyBackgroundBtn.addEventListener("click", ()=>{
+        vibrateSoft();
+        applyBackgroundProfile();
+      });
+
+      supportBtn.addEventListener("click", ()=>{
+        window.open(SUPPORT_URL, "_blank");
+      });
+
+      window.addEventListener("resize", ()=>{
+        updateMiniStats();
+        syncSectionHeight();
+      });
+
+      window.addEventListener("online", updateMiniStats);
+      window.addEventListener("offline", updateMiniStats);
+    }
+
+    restoreState();
+    bootHero();
+    updateMiniStats();
+    bindEvents();
+    syncSectionHeight(true);
+  </script>
+</body>
+</html>
